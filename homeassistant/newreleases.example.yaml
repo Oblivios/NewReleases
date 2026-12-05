@@ -1,0 +1,48 @@
+# NewReleases Home Assistant package. Copy this file to /config/packages/newreleases.yaml
+# and replace every <your-host> with the address of the machine running NewReleases
+# (an IP address or a hostname). The card lives in
+# /config/www/newreleases-card/. When the server is unreachable the sensor reads
+# unavailable and the card says so; nothing else depends on it.
+
+rest:
+  - resource: http://<your-host>:3000/api/ha
+    scan_interval: 300
+    timeout: 20
+    sensor:
+      - name: NewReleases
+        unique_id: newreleases_summary
+        icon: mdi:music-note-plus
+        value_template: "{{ value_json.counts.week }}"
+        json_attributes:
+          - counts
+          - sources
+          - latest
+          - upcoming
+          - listen_later
+          - generated_at
+
+rest_command:
+  # Polls every source for every artist; can take a few minutes.
+  newreleases_check:
+    url: http://<your-host>:3000/api/admin/run-once
+    method: POST
+    timeout: 600
+  newreleases_listen_later:
+    url: "http://<your-host>:3000/api/releases/{{ id }}/listen-later"
+    method: POST
+    timeout: 10
+  newreleases_preview:
+    url: "http://<your-host>:3000/api/releases/{{ id }}/preview{{ '?refresh=1' if refresh | default(0) | int == 1 else '' }}"
+    method: GET
+    timeout: 15
+
+script:
+  newreleases_check:
+    alias: NewReleases - Vérifier maintenant
+    icon: mdi:music-note-plus
+    mode: single
+    sequence:
+      - action: rest_command.newreleases_check
+      - action: homeassistant.update_entity
+        target:
+          entity_id: sensor.newreleases

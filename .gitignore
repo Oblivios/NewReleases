@@ -1,0 +1,28 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+
+# Local data (SQLite DB + WAL/SHM)
+data/
+
+# Secrets & environment
+.env
+.env.local
+.env.*.local
+
+# Logs
+*.log
+server.log
+
+# Generated logo PNGs are committed; keep them. (icons/ stays tracked.)
+
+# OS / editor cruft
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Personal Home Assistant config (copy of the example with your own host)
+homeassistant/*.local.yaml

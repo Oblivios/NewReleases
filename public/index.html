@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>NewReleases</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/logo-32.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/logo-192.png" />
+  <link rel="apple-touch-icon" href="/icons/logo-192.png" />
+  <meta name="theme-color" content="#0f1012" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="stylesheet" href="/style.css?v=33" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <div class="brand">
+          <svg class="brand-logo" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path d="M42 10 L42 42 a8 8 0 1 1 -5 -7.4 L37 18 L21 22 L21 50 a8 8 0 1 1 -5 -7.4 L16 18 L42 10 z" fill="#409cff"/>
+            <path d="M52 6 L54 12 L60 14 L54 16 L52 22 L50 16 L44 14 L50 12 z" fill="#7ab6ff"/>
+          </svg>
+          <h1>NewReleases</h1>
+        </div>
+        <button id="open-add" class="primary block">+ Add artist</button>
+        <button id="run-once" class="secondary block">⟳ Check now</button>
+      </div>
+
+      <div class="sidebar-filter">
+        <input id="artist-filter" type="search" placeholder="Filter artists…" autocomplete="off" />
+      </div>
+
+      <nav class="artist-nav" id="artist-nav">
+        <button class="artist-row all-row" data-artist-id="">
+          <span class="artist-name">All artists</span>
+          <span class="artist-count" id="all-count">0</span>
+        </button>
+        <div id="artist-list"></div>
+      </nav>
+
+      <div class="sidebar-actions">
+        <button id="open-discover" class="secondary" title="Artists similar to the ones you follow (via Deezer)">✦ Discover</button>
+        <button id="open-stats" class="secondary" title="Library statistics and source health">≡ Stats</button>
+        <button id="verify-all" class="secondary" title="Check each saved artist against MusicBrainz to catch wrong same-named artists">✓ Verify artists</button>
+        <button id="rescore" class="secondary" title="Recompute confidence scores">Rescore</button>
+        <button id="toggle-art" class="secondary">Hide artwork</button>
+        <button id="open-settings" class="secondary" title="Edit .env / API keys / notifications">⚙ Settings</button>
+        <button id="open-backup" class="secondary" title="Export / import your data">⇣ Backup</button>
+        <button id="open-themes" class="secondary" title="Color palette">◈ Themes</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="main-header">
+        <div>
+          <h2 id="feed-title">All releases</h2>
+          <p class="muted" id="feed-sub">Newest first.</p>
+          <p class="muted small hidden" id="feed-cadence"></p>
+          <p class="muted small hidden" id="feed-notes"></p>
+          <div class="artist-actions hidden" id="artist-actions">
+            <button class="chip" id="btn-artist-poll" title="Poll every source for this artist right now">⟳ Check</button>
+            <button class="chip" id="btn-artist-note" title="Attach a private note to this artist">✎ Note</button>
+            <button class="chip" id="btn-artist-snooze" title="Mute notifications for this artist for a while">Snooze</button>
+            <button class="chip" id="btn-artist-merge" title="Merge a duplicate entry into this artist">⇄ Merge</button>
+          </div>
+        </div>
+        <div class="chips" id="chips">
+          <button class="chip active" data-chip="all">All</button>
+          <button class="chip" data-chip="new">New (30 d)</button>
+          <button class="chip" data-chip="later">Listen later</button>
+          <button class="chip" data-chip="high">High confidence</button>
+          <span class="chip-divider"></span>
+          <button class="chip toggle-chip" id="chip-remixes" title="When active, releases with 'remix' or 'mixed' in the title are shown">Show remixes</button>
+          <button class="chip toggle-chip" id="chip-previews" title="When active, only releases with a playable 30-second preview are shown (announced tracks never have audio yet, so they drop out too)">Previews only</button>
+        </div>
+      </header>
+
+      <ul id="releases-list" class="releases"></ul>
+    </main>
+  </div>
+
+  <!-- Add-artist dialog: tabbed (single artist / Spotify playlist) -->
+  <dialog id="add-dialog" class="modal">
+    <div class="modal-header">
+      <h2>Add an artist</h2>
+      <button type="button" id="close-dialog" class="icon-btn" aria-label="Close">×</button>
+    </div>
+    <div class="modal-tabs">
+      <button class="modal-tab active" data-tab="single">Single artist</button>
+      <button class="modal-tab" data-tab="playlist">Spotify playlist</button>
+      <button class="modal-tab" data-tab="list">Paste a list</button>
+    </div>
+    <div class="modal-body">
+      <div class="tab-pane active" data-pane="single">
+        <form id="search-form" autocomplete="off">
+          <div class="search-row">
+            <input type="text" name="q" placeholder="Artist name, or paste a Spotify / MusicBrainz / Apple Music / Deezer / Bandcamp URL" required autofocus />
+            <button type="submit">Search</button>
+          </div>
+        </form>
+        <div id="search-results" class="search-results"></div>
+      </div>
+      <div class="tab-pane" data-pane="playlist">
+        <form id="playlist-form" autocomplete="off">
+          <div class="search-row">
+            <input type="text" name="url" placeholder="Paste a Spotify playlist URL" required />
+            <button type="submit">Fetch artists</button>
+          </div>
+          <p class="muted small">Lists every unique artist in the playlist. Pick the ones you want and click Follow selected.</p>
+        </form>
+        <div id="playlist-results"></div>
+      </div>
+      <div class="tab-pane" data-pane="list">
+        <p class="muted small">One artist name per line. Each is matched against Deezer, then MusicBrainz; exact name matches are followed automatically.</p>
+        <textarea id="names-text" rows="8" placeholder="Radiohead&#10;Boards of Canada&#10;…"></textarea>
+        <div class="search-row" style="margin-top:8px">
+          <input type="text" id="lastfm-user" placeholder="Last.fm username (optional)" autocomplete="off" />
+          <button type="button" id="lastfm-fetch" title="Requires LASTFM_API_KEY in Settings">Fetch top artists</button>
+        </div>
+        <div style="display:flex;justify-content:flex-end;margin-top:10px">
+          <button type="button" id="names-import" class="primary">Import list</button>
+        </div>
+        <div id="names-results" class="muted small"></div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Discover dialog -->
+  <dialog id="discover-dialog" class="modal modal-wide">
+    <div class="modal-header">
+      <h2>Discover</h2>
+      <button type="button" id="close-discover" class="icon-btn" aria-label="Close">×</button>
+    </div>
+    <div class="modal-body">
+      <p class="muted small" id="discover-sub">Artists similar to the ones you follow, via Deezer. Ranked by how many of your artists they relate to.</p>
+      <div id="discover-results"></div>
+    </div>
+  </dialog>
+
+  <!-- Stats dialog -->
+  <dialog id="stats-dialog" class="modal modal-wide">
+    <div class="modal-header">
+      <h2>Stats</h2>
+      <button type="button" id="close-stats" class="icon-btn" aria-label="Close">×</button>
+    </div>
+    <div class="modal-body" id="stats-body"></div>
+  </dialog>
+
+  <!-- Merge dialog -->
+  <dialog id="merge-dialog" class="modal">
+    <div class="modal-header">
+      <h2>Merge artists</h2>
+      <button type="button" id="close-merge" class="icon-btn" aria-label="Close">×</button>
+    </div>
+    <div class="modal-body">
+      <p class="muted small">Move all releases, evidence and source IDs from a duplicate entry into <b id="merge-target-name"></b>, then delete the duplicate.</p>
+      <select id="merge-source" style="width:100%"></select>
+      <div style="display:flex;justify-content:flex-end;margin-top:12px">
+        <button type="button" id="do-merge" class="primary">Merge</button>
+      </div>
+      <div id="merge-msg" class="muted small"></div>
+    </div>
+  </dialog>
+
+  <!-- Settings dialog -->
+  <dialog id="settings-dialog" class="modal modal-wide">
+    <div class="modal-header">
+      <h2>Settings</h2>
+      <button type="button" id="close-settings" class="icon-btn" aria-label="Close">×</button>
+    </div>
+    <div class="modal-body">
+      <p class="muted small">These values write to your <code>.env</code> file. Changes take effect after restarting the dev server.</p>
+      <form id="settings-form"></form>
+    </div>
+  </dialog>
+
+  <!-- Backup dialog -->
+  <dialog id="backup-dialog" class="modal">
+    <div class="modal-header">
+      <h2>Backup &amp; restore</h2>
+      <button type="button" id="close-backup" class="icon-btn" aria-label="Close">×</button>
+    </div>
+    <div class="modal-body">
+      <section class="backup-section">
+        <h3>Export</h3>
+        <p class="muted small">Download a JSON file with every followed artist and subscription. Releases are not exported; they're re-derived from the sources.</p>
+        <button id="do-export" class="primary">Download backup</button>
+      </section>
+      <section class="backup-section">
+        <h3>Import</h3>
+        <p class="muted small">Paste or drop a previously-exported backup. Existing artists (matched by source ID) are kept; new ones are added.</p>
+        <textarea id="import-text" placeholder='{"version":1,"artists":[...],"subscriptions":[...]}' rows="6"></textarea>
+        <div class="row-between">
+          <label class="muted small">
+            <input type="file" id="import-file" accept="application/json" />
+            …or pick a file
+          </label>
+          <button id="do-import" class="primary">Import</button>
+        </div>
+        <div id="import-msg" class="muted small"></div>
+      </section>
+    </div>
+  </dialog>
+
+  <footer id="player" class="player hidden" aria-label="Now playing">
+    <img id="player-art" class="player-art" alt="" />
+    <div class="player-meta">
+      <div class="player-title" id="player-title"></div>
+      <div class="player-artist" id="player-artist"></div>
+    </div>
+    <div class="player-controls">
+      <button id="player-prev" class="player-skip" title="Previous (Shift+←)" aria-label="Previous track"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor" aria-hidden="true"><rect x="5" y="5" width="2.4" height="14" rx="1"/><path d="M19 6.1v11.8a.9.9 0 0 1-1.4.74L9.6 13a1.2 1.2 0 0 1 0-2l8-5.64a.9.9 0 0 1 1.4.74z"/></svg></button>
+      <button id="player-play" class="player-play" title="Play / pause (Space)" aria-label="Play / pause"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor" aria-hidden="true"><path d="M8.2 5.3v13.4a.6.6 0 0 0 .92.5l10.3-6.7a.6.6 0 0 0 0-1L9.12 4.8a.6.6 0 0 0-.92.5z"/></svg></button>
+      <button id="player-next" class="player-skip" title="Next (Shift+→)" aria-label="Next track"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor" aria-hidden="true"><rect x="16.6" y="5" width="2.4" height="14" rx="1"/><path d="M5 6.1v11.8a.9.9 0 0 0 1.4.74L14.4 13a1.2 1.2 0 0 0 0-2l-8-5.64A.9.9 0 0 0 5 6.1z"/></svg></button>
+    </div>
+    <div class="player-progress">
+      <span class="player-time" id="player-time-current">0:00</span>
+      <div class="player-bar" id="player-bar" role="slider" tabindex="0" aria-label="Seek" aria-valuemin="0" aria-valuemax="30" aria-valuenow="0">
+        <div class="player-bar-fill" id="player-bar-fill"></div>
+        <div class="player-bar-knob" id="player-bar-knob"></div>
+      </div>
+      <span class="player-time" id="player-time-total">0:30</span>
+    </div>
+    <div class="player-volume">
+      <button id="player-vol-toggle" class="player-vol-toggle" title="Mute (M)" aria-label="Mute / unmute"></button>
+      <input id="player-vol" class="player-vol-range" type="range" min="0" max="1" step="0.01" value="1" title="Volume (↑ / ↓)" aria-label="Volume" />
+    </div>
+    <div class="player-actions">
+      <button id="player-autoplay" class="chip toggle-chip player-autoplay" title="When a preview ends, play the next one in the list">Autoplay</button>
+      <a id="player-full" class="player-full" target="_blank" rel="noopener" title="Open the full track">↗ Open</a>
+      <button id="player-close" class="player-close" title="Close" aria-label="Close">×</button>
+    </div>
+  </footer>
+
+  <script src="/themes.js?v=2"></script>
+  <script src="/app.js?v=27"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+  </script>
+</body>
+</html>

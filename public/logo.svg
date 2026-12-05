@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <title>NewReleases</title>
+  <path d="M42 10 L42 42 a8 8 0 1 1 -5 -7.4 L37 18 L21 22 L21 50 a8 8 0 1 1 -5 -7.4 L16 18 L42 10 z" fill="#3b82f6"/>
+  <path d="M52 6 L54 12 L60 14 L54 16 L52 22 L50 16 L44 14 L50 12 z" fill="#60a5fa"/>
+</svg>
